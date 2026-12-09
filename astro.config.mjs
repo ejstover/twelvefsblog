@@ -8,8 +8,11 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://example.com',
+  site: 'https://twelvefs.com',
   integrations: [mdx(), sitemap()],
+  redirects: {
+    '/blog/i-used-ai-to-rip-apart-my-company/': '/blog/i-used-ai-to-rip-apart-a-company/',
+  },
 
   vite: {
     plugins: [tailwindcss()],
