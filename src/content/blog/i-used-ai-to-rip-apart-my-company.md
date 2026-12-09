@@ -1,5 +1,5 @@
 ---
-title: "I used AI to rip apart my company"
+title: "I used AI to rip apart a company"
 description: "I’m building a fictional two-site manufacturer to see how much infrastructure work AI agents can take on."
 pubDate: 2026-12-08
 ---
