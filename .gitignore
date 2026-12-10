@@ -20,7 +20,8 @@ pip-delete-this-directory.txt
 
 # environment variables
 .env
-.env.production
+.env.*
+!.env.example
 .envrc
 
 # macOS-specific files
