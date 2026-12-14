@@ -1,0 +1,127 @@
+---
+interface Props {
+	label: string;
+	wide?: boolean;
+}
+
+const { label, wide = false } = Astro.props;
+---
+
+<div class:list={['table-frame', { wide }]}>
+	<div class="scroll-hint" aria-hidden="true">Scroll to see all columns →</div>
+	<div class="post-table" role="region" aria-label={label} tabindex="0">
+		<slot />
+	</div>
+</div>
+
+<style>
+	.table-frame {
+		margin-block: 1.5rem 2rem;
+		container-type: inline-size;
+	}
+	.scroll-hint {
+		display: none;
+		margin-bottom: 0.35rem;
+		color: #4c5b74;
+		font-size: 0.875rem;
+		text-align: right;
+	}
+	@container (width < 32rem) {
+		.scroll-hint {
+			display: block;
+		}
+	}
+	@container (width < 66rem) {
+		.wide .scroll-hint {
+			display: block;
+		}
+	}
+	.post-table {
+		--table-border: #dbe2ec;
+		overflow-x: auto;
+		border: 1px solid var(--table-border);
+		border-radius: 10px;
+		background: #fff;
+		color: rgb(var(--gray-dark));
+		font-size: 1rem;
+		line-height: 1.45;
+	}
+	.post-table:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+	.post-table :global(table) {
+		border-spacing: 0;
+		min-width: 32rem;
+	}
+	.post-table :global(th),
+	.post-table :global(td) {
+		padding: 0.75rem 0.875rem;
+		text-align: left;
+		vertical-align: top;
+	}
+	.post-table :global(thead th) {
+		background: #21314d;
+		color: #fff;
+	}
+	.post-table :global(tbody tr) {
+		--row-color: #fff;
+	}
+	.post-table :global(tbody tr:nth-child(even)) {
+		--row-color: #f5f7fb;
+	}
+	.post-table :global(tbody td) {
+		border-top: 1px solid var(--table-border);
+		background: var(--row-color);
+	}
+	.post-table :global(td:first-child) {
+		font-weight: 700;
+	}
+	.post-table :global(small) {
+		display: block;
+		font-size: 0.875em;
+		color: #4c5b74;
+	}
+	.post-table :global(thead small) {
+		color: #d9e3f3;
+	}
+	.wide :global(table) {
+		min-width: 66rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.wide :global(th:first-child),
+	.wide :global(td:first-child) {
+		width: 11rem;
+		min-width: 10.5rem;
+	}
+	.wide :global(td:first-child small) {
+		font-weight: 400;
+	}
+	.wide :global(th:not(:first-child)),
+	.wide :global(td:not(:first-child)) {
+		text-align: right;
+	}
+	.wide :global(td:not(:first-child)) {
+		white-space: nowrap;
+	}
+	.wide :global(tr:has(td:first-child > strong)) {
+		--row-color: #e8effa;
+		font-weight: 700;
+	}
+	@media (min-width: 48rem) {
+		.wide {
+			position: relative;
+			left: 50%;
+			width: min(72rem, calc(100vw - 4rem));
+			box-sizing: border-box;
+			transform: translateX(-50%);
+		}
+		.wide :global(th:first-child),
+		.wide :global(td:first-child) {
+			width: 14rem;
+			position: sticky;
+			left: 0;
+			box-shadow: 1px 0 var(--table-border);
+		}
+	}
+</style>

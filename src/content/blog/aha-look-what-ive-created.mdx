@@ -1,0 +1,107 @@
+---
+title: "Aha! Look what I've created!"
+description: "How Codex and Antigravity used a shared workspace to build out Callahan Auto Parts’ infrastructure, with deployment and token usage details."
+pubDate: 2026-12-14T12:00:00-05:00
+---
+
+import PostTable from '../../components/PostTable.astro';
+import ScreenshotCarousel from '../../components/ScreenshotCarousel.astro';
+import esxiUtilization from '../../assets/aha-look-what-ive-created/r620-utilization.png';
+import erpnextCompany from '../../assets/aha-look-what-ive-created/erpnext-company.png';
+import erpnextInventoryBin from '../../assets/aha-look-what-ive-created/erpnext-inventory-bin.png';
+import glpiServiceDesk from '../../assets/aha-look-what-ive-created/glpi-service-desk.png';
+import netboxDashboard from '../../assets/aha-look-what-ive-created/netbox-dashboard.png';
+import netboxVmInventory from '../../assets/aha-look-what-ive-created/netbox-vm-inventory.png';
+import zabbixDashboard from '../../assets/aha-look-what-ive-created/zabbix-dashboard.png';
+import zabbixHosts from '../../assets/aha-look-what-ive-created/zabbix-hosts.png';
+
+I want to explain the importance of the “shared workspace” and a few key starting files I referenced in the first post. It’s a project folder Codex and Antigravity can both work from, with a few files that tell them where to start. It’s the key to this project.
+
+I didn’t start with “deploy all the infrastructure and make no mistakes,” although we might try that later on!
+
+Should you make the `Users` directory on your PC your AI’s workspace? Not a great idea because the model will likely read most of the files for context. The last thing you want is your 2016 tax returns filling up the context window for your vibe-coded homelab project. Narrowly scoped project folders are good. It’s simple, but it’s the foundation for how good engineers use AI as a tool to brainstorm, plan, and, in our case, deploy infrastructure.
+
+![Callahan Auto Parts project settings showing homelab as the project folder.](../../assets/aha-look-what-ive-created/shared-workspace.png)
+
+Here are two things I’ve learned about new projects.
+
+1. Make sure you have a `.gitignore` to keep local files out of Git commits. Codex and Antigravity make it very easy to integrate Git into your workflows. We can’t have Callahan Auto Parts’ secrets all over the internet.
+2. Start with a good `agents.md` file. Think of this file as a common set of reusable instructions or rules for all future tasks you and your agents must abide by.
+
+“Good” is unfortunately subjective in this case, but here is my advice on the topic.
+
+- **Be direct.** AI doesn’t really have feelings. Be blunt about what you want and expect.
+- **Keep the file compact.** If the model feels like it needs context, it’s going to load up your `agents.md` file into the context window.
+- **Reference other rules files instead of long explanations.** You can direct your agents to resources using hints rather than stuffing everything into one file and bloating the context window.
+
+![The agent guide points to infrastructure standards, the live handoff, the enterprise inventory, and the README and runbook index.](../../assets/aha-look-what-ive-created/agent-guide.png)
+
+The way I have my `agents.md` file structured, I can start a fresh thread with no context, but the live handoff describes to the agent what the current status is, what’s still open, and where to resume.
+
+I’ve read a few times that you shouldn’t let AI write your `agents.md` files. I’m not on board with that right now. If you have insight into that or have built your agent files differently, I’d love to hear about it.
+
+## A quick update on the build-out!
+
+Stages 1 and 2 are both complete for the most part. My R620 is holding up pretty well. As you can see, we are getting pretty tight on storage. I have another 2 TB inbound. All of the apps are deployed, and we’re even issuing some POs!
+
+<ScreenshotCarousel label="Callahan Auto Parts deployment screenshots" shots={[
+  { image: esxiUtilization, caption: 'ESXi resource utilization on the R620', alt: 'The ESXi host shows CPU at 43%, memory at 63%, and storage at 94% with 90.27 GB free.' },
+  { image: erpnextCompany, caption: 'ERPNext company record', alt: 'The Callahan Auto Parts company record in ERPNext shows its manufacturing domain and default accounts.' },
+  { image: erpnextInventoryBin, caption: 'ERPNext inventory bin', alt: 'An ERPNext bin record shows the quantity and valuation of pump seals in Manufacturing Stores.' },
+  { image: glpiServiceDesk, caption: 'GLPI service desk', alt: 'The GLPI self-service portal shows options to browse help articles, report an issue, create a ticket, and request a service.' },
+  { image: netboxDashboard, caption: 'NetBox dashboard', alt: 'NetBox home page with panels for organization, IP address management, device management, and recent changes.' },
+  { image: netboxVmInventory, caption: 'NetBox virtual machine inventory', alt: 'NetBox lists nine virtual machines with their sites, cluster, and resource allocations.' },
+  { image: zabbixDashboard, caption: 'Zabbix global dashboard', alt: 'Zabbix global view with host availability, problem severity, open alerts, and a map.' },
+  { image: zabbixHosts, caption: 'Zabbix monitored hosts', alt: 'Zabbix hosts page showing monitored systems and their availability.' },
+]} />
+
+As of 19:06 on 12/10, Codex and Antigravity have deployed the following infrastructure, services, and applications.
+
+<PostTable label="Infrastructure deployed">
+
+| Layer | What was deployed | What I did |
+| --- | --- | --- |
+| Virtualization | Two Proxmox VE 9.3.1 nodes and a qnetd witness. | Set the root passwords when it was time to create them. |
+| HQ and manufacturing networking | Two OPNsense routers, six VLANs, and a WireGuard site link. | Set a root password on each router and approved a few firewall rules. We are on the Zero Trust train at Callahan. |
+| Active Directory, DNS, Group Policy, and NTP | `hq-dc01` serves `corp.hq.lab.test`. AD health, site DNS, policy, and external NTP passed. | I did have to manually join the workstations and DC02 to the domain. I’m not sure why. |
+| File services and endpoints | `hq-fs01` provides AD-backed Samba shares with role-based access. | Absolutely nothing. |
+
+</PostTable>
+
+<PostTable label="Applications configured">
+
+| Application | What was configured | What I did |
+| --- | --- | --- |
+| NetBox 4.7 | Runs on `hq-ops01`. The verified inventory covers both sites, six VLANs, ten prefixes, fifteen IP records, both Proxmox nodes, and nine VMs. | Codex deployed it and reconciled the inventory. I did nothing. |
+| Zabbix 7.0.32 | Runs on `hq-ops01` and monitors Linux, Windows, routers, WireGuard, and Proxmox. | Codex enrolled the configured and validated guests. I did nothing. |
+| GLPI 12.0.1 | Runs on `hq-ops01` with a private MariaDB instance. | I answered a few questions about OAuth authentication. Otherwise, I did nothing. |
+| ERPNext 16.63.0 | Runs on a dedicated Proxmox VM, `hq-erp01`. | I changed the original plan from deploying in the cloud to deploying on-premises. |
+
+</PostTable>
+
+You’ll notice I punted on the second domain controller for the time being. It’s not important right now. I also had issues with the two Windows 11 VMs’ CPU consumption being stuck at 100% at boot.
+
+Here are the aggregate stats for planning, Stage 1, and Stage 2 execution. Looks like there was a little Stage 3 sprinkled in there, too.
+
+<PostTable label="Agent execution and token usage" wide>
+
+| Platform / phase | Turns | Agent turn time | Input tokens | Cached input | Uncached input | Output tokens <small>(reasoning)</small> | Total tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Codex / Prep & planning chats <small>(Dec 2, Dec 6, 2 chats)</small> | 13 | 17m 54.30s | 12,863,264 | 12,540,288 | 322,976 | 28,339 <small>(8,077)</small> | 12,891,603 |
+| Codex / Primary enterprise deployment <small>(Dec 7–10, 1 chat)</small> | 205 | 28h 27m 19.51s | 824,987,693 | 812,456,064 | 12,531,629 | 3,027,260 <small>(1,817,398)</small> | 828,014,953 |
+| Codex / Standards & resource log S01 <small>(Dec 10, reconciled incl. S01-08)</small> | 8 | 9m 50.88s | 2,427,741 | 2,315,776 | 111,965 | 21,144 <small>(5,014)</small> | 2,448,885 |
+| Codex / Other Dec 10 chats (2 completed + 1 active) | 5 <small>(+1 active)</small> | 21m 40.40s | 16,213,639 | 15,921,280 | 292,359 | 53,547 <small>(11,982)</small> | 16,267,186 |
+| Codex / Auto-review subagents <small>(Dec 2–10, 49 child threads)</small> | 1,524 <small>(+1 active)</small> | 1h 12m 07.87s | 152,484,083 | 141,529,088 | 10,954,995 | 138,904 <small>(43,464)</small> | 152,622,987 |
+| **Codex Subtotal** | 1,755 | 30h 28m 52.95s | 1,008,976,420 | 984,762,496 | 24,213,924 | 3,269,194 <small>(1,885,935)</small> | 1,012,245,614 |
+| Gemini (Antigravity) / Stage 1 resume <small>(Dec 7, 97 of 100 steps)</small> | 2 | 1h 26m 24.00s\* | 22,092,562 | 21,610,268 | 482,294 | 158,111 <small>(n/a)</small> | 22,250,673 |
+| Gemini (Antigravity) / Stage 3 build & verification <small>(Dec 9, 21 steps)</small> | 4 | 6m 42.00s | 993,738 | 906,604 | 87,134 | 20,701 <small>(n/a)</small> | 1,014,439 |
+| Gemini (Antigravity) / Stage 4 design, code & tests <small>(Dec 9, 29 steps)</small> | 3 | 15m 05.00s | 3,047,295 | 2,808,172 | 239,123 | 95,855 <small>(n/a)</small> | 3,143,150 |
+| Gemini (Antigravity) / Current summary chat <small>(Dec 10, provisional, 16 steps)</small> | 2 | 3m 48.00s | 1,370,851 | 1,240,073 | 130,778 | 30,693 <small>(n/a)</small> | 1,401,544 |
+| Gemini API (Stage 3) / Live gemini-2.5-flash smoke test <small>(Dec 9)</small> | 1 | 0.61s | 29 | 0 | 29 | 11 <small>(n/a)</small> | 40 |
+| **Gemini Subtotal** | 12 | 1h 51m 59.61s | 27,504,475 | 26,565,117 | 939,358 | 305,371 <small>(n/a)</small> | 27,809,846 |
+| Claude (Antigravity) / Stage 1 resume <small>(Dec 7, 3 of 100 steps)</small> | (shared above) | (incl. above\*) | 1,375,222 | 477,893 | 897,329 | 1,776 <small>(n/a)</small> | 1,376,998 |
+| **Grand Total (December 2026 Enterprise Build)** | 1,767 | 32h 20m 52.56s | 1,037,856,117 | 1,011,805,506 | 26,050,611 | 3,576,341 <small>(1,885,935+)</small> | 1,041,432,458 |
+
+</PostTable>
+
+I’ve used GPT-6 Luna Medium mostly for execution and GPT-6.2 Sol High for planning. I’ve had more success when lower models have better plans. They’ve outperformed my own expectations. Using Luna for most of the work made my usage limits easier to manage. I’ve only exhausted my five-hour usage limit once so far on this project. I did have to reset my weekly usage because I had other projects running outside of this. I have no doubt I would have hit my limits pretty quickly if I’d relied on a GPT-6.1 or GPT-6.2 model to do the same work. I think that’s the challenge. Get tasks to the right place. Is it something an existing script can handle or does it need to be pushed to an agent?
