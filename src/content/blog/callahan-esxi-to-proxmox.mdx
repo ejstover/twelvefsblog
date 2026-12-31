@@ -1,0 +1,76 @@
+---
+title: "Callahan Auto Parts used AI to migrate off of VMware"
+description: "How I moved my R620 from ESXi to Proxmox for more storage and CPU access, with Codex doing the migration work."
+pubDate: 2026-12-31
+---
+
+import PostTable from '../../components/PostTable.astro';
+
+In the [last Callahan update](https://twelvefs.com/blog/aha-look-what-ive-created/), the R620 was doing a respectable job of hosting Callahan Auto Parts and the rest of my homelab, but the datastore was 90%+ full. That is a fine number if you are trying to win a screenshot contest. It is less fine when you still want to add VMs, take backups, and keep the rest of the house online.
+
+I had four more drives to add (came with the wrong drive carriers; 0/5 stars for the random Amazon merchant), and I wanted to get out from under the CPU limits of my lab ESXi setup too. The Callahan environment already ran on two Proxmox nodes, but those nodes were VMs on ESXi. Moving the physical host to Proxmox would give the lab access to more of the R620’s cores and make the extra storage useful. The question was how to get there without turning a capacity upgrade into a rebuild during the Christmas holiday!
+
+During the move, OPNsense booted without working LAN and WAN interfaces. The interface names changed between ESXi and Proxmox, and I had to point out the mismatch before Codex corrected it. The VM was up; the router wasn’t doing its job.
+
+## Changelog
+
+The original four-drive RAID 5 virtual disk held ESXi and its VM datastore. That included the two nested Proxmox nodes and their witness, plus home services such as OPNsense, Pi-hole, Plex, and EVE-NG. Those are not all equivalent workloads. If a Callahan test VM stays down for an afternoon, I can live with that. If the home router disappears while the kids are home, I’ll for sure hear about it.
+
+The goal was two independent four-drive RAID 5 virtual disks. Proxmox would boot from the new disk and host the restored VMs. Once those VMs were running, I could reclaim the old ESXi disk for storage. I considered one larger eight-drive array, but that would have required a more disruptive backup, rebuild, and restore. Keeping two virtual disks gave the migration a staging point and kept the original datastore available until the cutover worked.
+
+At a high level, the plan was straightforward: inventory what ESXi actually hosted, get some backups into Google Drive using a handy script that did full backups followed by diffs, build the new physical Proxmox host, restore the VMs with their network mappings, test the services, and then retire ESXi.
+
+## The part I did
+
+One of the reasons I started this whole blog series is to see if AI is going to replace me. If it is, I want to know how all of it is going to work.
+
+With that said, I anticipated my role as “meat proxy”. I’d set some goals, add some guardrails and do the physical work. For the record, when it came time to execute, I was very liberal with the permissions I gave Codex and Antigravity.
+
+I installed the drives. After an extra week of waiting for the correct drive carriers to arrive. Turns out the carriers for R-series servers and M-series servers are different.
+
+When Codex was finished configuring the new RAID 5 array via the iDRAC interface, I had to click OK to confirm that the change would happen at the next reboot and click “Restart”. I’m 100% sure Codex would have done this if I asked it to.
+
+I came up with the idea to send backups to Google Drive. I had to enable the Google Drive API, configure the OAuth consent screen and desktop client, and sign in with my Google account.
+
+Looking back, I did play the “meat proxy” role, but it wasn’t color by numbers. I was the PM, technical architect, and kinda-engineer all in one. I defined the goals, had ideas, handled the physical work, and decided when Codex’s plan needed to change. With fewer people involved, there were fewer handoffs to coordinate and less waiting for somebody else to make a call. I felt empowered to keep the work moving.
+
+![A man gestures while talking to two colleagues across an office desk.](../../assets/callahan-esxi-to-proxmox/meat-proxy-still.png)
+
+## The part Codex did
+
+Codex turned the goal into a very good plan I could review beforehand. I’ve reviewed hundreds, if not thousands, of project plans and changes. What Codex produced was very good. It was a well-defined plan, including risk mitigation steps and validation testing. It did things humans might think about doing, but don’t do.
+
+Codex inventoried the ESXi guests, disks, network connections, MAC addresses, and power states.
+
+Codex checked the backup set and verified restore points before the physical move.
+
+After Proxmox was reachable, it staged the VMs, transferred disks, rebuilt the bridges for the Callahan networks, and kept the guest NIC order and MACs aligned with the old configuration.
+
+Codex checked disk hashes before boot, corrected a witness VM that stopped at its firmware screen because of a controller mismatch, and tested the nested hosts’ interfaces and quorum before starting their guests.
+
+Codex brought the previously running workloads back in dependency order. Active Directory, DNS, DHCP, file shares, and the application endpoints were checked after the move.
+
+Later, one nested node hit a kernel panic while the disk hash comparison was running, so the copy’s memory use was capped and the node was brought back into quorum. That is the kind of mess a clean architecture diagram tends to omit. *Author’s note: In the moment, I had no idea this happened. I went to bed and found this in the logs the next morning. Happy the on-call phone didn’t ring.*
+
+Before I authorized removal of the ESXi filesystem, I wanted proof that OPNsense passed traffic, Pi-hole answered DNS, the nested Proxmox cluster had 3/3 quorum, and Callahan’s AD, DHCP, file shares, and app endpoints responded. Codex ran the checks and showed me the results. Then I approved reclaiming the old virtual disk. Codex prepared it as a second Proxmox storage pool and moved a portion of bulk data from my homelab to it. The migration from ESXi to Proxmox was complete.
+
+## [Tim Allen would be proud](https://www.youtube.com/watch?v=YQwYNca4iog&t=1s)
+
+![Proxmox physical host summary showing 32 Intel Xeon CPUs and current resource use.](../../assets/callahan-esxi-to-proxmox/proxmox-host-summary.png)
+
+Frankly, Codex did a lot of the work. It wasn’t the fastest. An experienced human would have been able to do this in a couple of hours. This took about half a day with Codex leading the charge. I’ve included token usage and model selection info below. I had to keep the reasoning efforts low so I didn’t nuke my usage limits in 30 mins.
+
+Codex was EXTREMELY thorough. It kept a minute-by-minute status file in my local project repo. This included questions it asked me, my approvals, what it changed, and what had to pass before the next step. That made it useful during a migration with quite a few dependencies, especially if I needed to pass work over to Antigravity.
+
+Callahan now has more storage and access to more CPU room on the physical host.
+
+<PostTable label="Codex migration token usage" wide>
+
+| **Work** | **Model** | **Turns** | **Cached input** | **Total tokens** |
+| --- | --- | --- | --- | --- |
+| Planning, backups, RAID | GPT-6 Luna; GPT-6.2 Sol | 106 | 186,368,517 | 189,056,308 |
+| VM restore and checks | GPT-6.2 Sol | 36 | 162,396,096 | 162,918,720 |
+| ESXi retirement and storage | GPT-6.2 Sol | 32 | 37,211,052 | 37,468,745 |
+| **Total** |  | **174** | **385,975,665** | **389,443,773** |
+
+</PostTable>
